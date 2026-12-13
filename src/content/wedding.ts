@@ -8,7 +8,8 @@ export const wedding = {
 
   date: "12. Juni 2027",
   dateISO: "2027-06-12",
-  time: "14:00",
+  time: "14:00", // Eintreffen der Gäste
+  ceremonyTime: "14:30", // Ziel des Countdowns
 
   venue: {
     name: "Seeblick Höhenhotel",
@@ -30,17 +31,16 @@ export const wedding = {
     bookingCode: "Hochzeit Kerstin & Mathias_270612",
   },
 
-  // [PLACEHOLDER] Tagesablauf anpassen
+  // Tagesablauf. badWeather = Abweichung bei schlechtem Wetter (optional).
   schedule: [
-    { time: "14:00", title: "Trauung", text: "Wir geben uns das Ja-Wort." },
-    { time: "15:00", title: "Apéro", text: "Anstossen mit Blick auf den See." },
-    { time: "18:30", title: "Abendessen", text: "Gemeinsames Dinner im Hotel." },
-    { time: "21:30", title: "Party", text: "Tanzen bis in die Nacht." },
-  ],
-
-  // Schlechtwetter-Programm: leer lassen, solange es noch nicht feststeht
-  // (dann erscheint „folgt in Kürze“). Gleiches Format wie schedule.
-  scheduleBadWeather: [] as { time: string; title: string; text: string }[],
+    { time: "14:00", title: "Eintreffen & Begrüssung", badWeather: "Eintreffen & Shuttle" },
+    { time: "14:30", title: "Trauung" },
+    { time: "15:00", title: "Apéro", text: "bis 17:00 · 16:00 Gruppenfotos", badWeather: "Apéro ab 15:15" },
+    { time: "17:30", title: "Welcome Drink" },
+    { time: "18:30", title: "Einzug in den Saal" },
+    { time: "19:00", title: "Dinner", text: "19:00 Vorspeise · 20:00 Hauptgang · 21:45 Dessert" },
+    { time: "00:00", title: "Weiter an der Bar" },
+  ] as { time: string; title: string; text?: string; badWeather?: string }[],
 
   witnesses: ["Laura", "Michael"],
 

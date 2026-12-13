@@ -1,10 +1,5 @@
 ---
 import { wedding } from '../content/wedding';
-
-const programs = [
-  { title: null, items: wedding.schedule },
-  { title: 'Bei schlechtem Wetter', items: wedding.scheduleBadWeather },
-];
 ---
 
 <section id="ablauf" class="timetable" aria-labelledby="timetable-heading">
@@ -13,29 +8,29 @@ const programs = [
       <span class="section-label">{wedding.date}</span>
       <h2 id="timetable-heading">Ablauf</h2>
       <div class="ornament" aria-hidden="true"></div>
+      <p class="timetable__intro">
+        Bei schlechtem Wetter ändert sich nur wenig – die Abweichungen sind mit
+        <span class="timetable__rain-tag">Bei Regen</span> markiert.
+      </p>
     </div>
 
-    {programs.map((program) => (
-      <div class="timetable__program">
-        {program.title && <h3 class="timetable__program-title" data-animate>{program.title}</h3>}
-
-        {program.items.length > 0 ? (
-          <ol class="timetable__list">
-            {program.items.map((item, i) => (
-              <li class="timetable__item" data-animate data-delay={String(Math.min(i + 1, 5))}>
-                <time class="timetable__time">{item.time}</time>
-                <div>
-                  <h4 class="timetable__title">{item.title}</h4>
-                  <p class="timetable__text">{item.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p class="timetable__pending" data-animate>Das Programm folgt in Kürze.</p>
-        )}
-      </div>
-    ))}
+    <ol class="timetable__list" data-animate data-delay="1">
+      {wedding.schedule.map((item) => (
+        <li class="timetable__item">
+          <time class="timetable__time">{item.time}</time>
+          <div>
+            <h3 class="timetable__title">{item.title}</h3>
+            {item.text && <p class="timetable__text">{item.text}</p>}
+            {item.badWeather && (
+              <p class="timetable__rain">
+                <span class="timetable__rain-tag">Bei Regen</span>
+                {item.badWeather}
+              </p>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
   </div>
 </section>
 
@@ -47,42 +42,19 @@ const programs = [
   }
 
   .timetable__inner {
-    max-width: 34rem;
+    max-width: 32rem;
     margin-inline: auto;
   }
 
-  .timetable__program + .timetable__program {
-    margin-top: 3.5rem;
-  }
-
-  .timetable__program-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 1rem;
-    font-size: 0.8rem;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    color: var(--color-accent-dark);
-    margin-bottom: 1rem;
-  }
-
-  .timetable__program-title::before,
-  .timetable__program-title::after {
-    content: '';
-    width: 2rem;
-    height: 1px;
-    background: var(--color-accent);
-  }
-
-  .timetable__pending {
+  .timetable__intro {
+    font-size: 0.9rem;
     color: var(--color-text-light);
-    font-style: italic;
+    margin-bottom: 1.5rem;
   }
 
   .timetable__list {
     list-style: none;
     position: relative;
-    margin-top: 1rem;
     text-align: left;
   }
 
@@ -90,9 +62,9 @@ const programs = [
   .timetable__list::before {
     content: '';
     position: absolute;
-    top: 0.6rem;
-    bottom: 0.6rem;
-    left: 5.5rem;
+    top: 0.8rem;
+    bottom: 0.8rem;
+    left: 4.25rem;
     width: 1px;
     background: var(--color-line);
   }
@@ -100,40 +72,62 @@ const programs = [
   .timetable__item {
     position: relative;
     display: grid;
-    grid-template-columns: 4.5rem 1fr;
+    grid-template-columns: 3.25rem 1fr;
     gap: 2rem;
-    padding-block: 1.1rem;
+    padding-block: 0.45rem;
   }
 
   /* Kupfer-Punkt auf der Linie */
   .timetable__item::before {
     content: '';
     position: absolute;
-    top: 1.8rem;
-    left: calc(5.5rem - 4px);
-    width: 9px;
-    height: 9px;
+    top: 1.05rem;
+    left: calc(4.25rem - 3.5px);
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--color-copper);
     box-shadow: 0 0 0 4px var(--color-bg-alt);
   }
 
   .timetable__time {
-    font-size: 1.05rem;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.05em;
+    font-variant-numeric: tabular-nums;
     color: var(--color-accent-dark);
     text-align: right;
   }
 
   .timetable__title {
-    font-size: 1rem;
+    font-size: 0.95rem;
     font-weight: 400;
     text-transform: uppercase;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.15em;
+    line-height: 1.8;
   }
 
-  .timetable__text {
+  .timetable__text,
+  .timetable__rain {
+    font-size: 0.85rem;
+    line-height: 1.6;
     color: var(--color-text-light);
+  }
+
+  .timetable__rain {
+    margin-top: 0.2rem;
+  }
+
+  .timetable__rain-tag {
+    display: inline-block;
+    margin-right: 0.4rem;
+    padding: 0 0.45rem;
+    border-radius: 0.25rem;
+    background: var(--color-accent);
+    color: #ffffff;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    line-height: 1.7;
+    vertical-align: 0.1em;
   }
 </style>
