@@ -32,15 +32,16 @@ export const wedding = {
   },
 
   // Tagesablauf. badWeather = Abweichung bei schlechtem Wetter (optional).
+  // dinnerStart = ab diesem Punkt nur Gäste mit Dinner-Einladung (Hinweis wird davor eingeblendet).
   schedule: [
     { time: "14:00", title: "Eintreffen & Begrüssung", badWeather: "Eintreffen & Shuttle" },
     { time: "14:30", title: "Trauung" },
     { time: "15:00", title: "Apéro", text: "bis 17:00 · 16:00 Gruppenfotos", badWeather: "Apéro ab 15:15" },
-    { time: "17:30", title: "Welcome Drink" },
+    { time: "17:30", title: "Welcome Drink", dinnerStart: true },
     { time: "18:30", title: "Einzug in den Saal" },
-    { time: "19:00", title: "Dinner", text: "19:00 Vorspeise · 20:00 Hauptgang · 21:45 Dessert" },
+    { time: "19:00", title: "Dinner" },
     { time: "00:00", title: "Weiter an der Bar" },
-  ] as { time: string; title: string; text?: string; badWeather?: string }[],
+  ] as { time: string; title: string; text?: string; badWeather?: string; dinnerStart?: boolean }[],
 
   witnesses: ["Laura", "Michael"],
 

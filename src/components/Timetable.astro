@@ -16,19 +16,24 @@ import { wedding } from '../content/wedding';
 
     <ol class="timetable__list" data-animate data-delay="1">
       {wedding.schedule.map((item) => (
-        <li class="timetable__item">
-          <time class="timetable__time">{item.time}</time>
-          <div>
-            <h3 class="timetable__title">{item.title}</h3>
-            {item.text && <p class="timetable__text">{item.text}</p>}
-            {item.badWeather && (
-              <p class="timetable__rain">
-                <span class="timetable__rain-tag">Bei Regen</span>
-                {item.badWeather}
-              </p>
-            )}
-          </div>
-        </li>
+        <Fragment>
+          {item.dinnerStart && (
+            <li class="timetable__divider">Im kleinen Kreis mit unseren Dinner-Gästen</li>
+          )}
+          <li class="timetable__item">
+            <time class="timetable__time">{item.time}</time>
+            <div>
+              <h3 class="timetable__title">{item.title}</h3>
+              {item.text && <p class="timetable__text">{item.text}</p>}
+              {item.badWeather && (
+                <p class="timetable__rain">
+                  <span class="timetable__rain-tag">Bei Regen</span>
+                  {item.badWeather}
+                </p>
+              )}
+            </div>
+          </li>
+        </Fragment>
       ))}
     </ol>
   </div>
@@ -88,6 +93,31 @@ import { wedding } from '../content/wedding';
     border-radius: 50%;
     background: var(--color-copper);
     box-shadow: 0 0 0 4px var(--color-bg-alt);
+  }
+
+  /* Hinweis zwischen Apéro und Dinner: feine Linie mit Label, deckt die Zeitachse ab */
+  .timetable__divider {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-block: 0.9rem;
+    padding-block: 0.3rem;
+    background: var(--color-bg-alt);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-copper);
+    white-space: nowrap;
+  }
+
+  .timetable__divider::before,
+  .timetable__divider::after {
+    content: '';
+    flex: 1;
+    border-top: 2px dotted var(--color-copper);
+    opacity: 0.6;
   }
 
   .timetable__time {
