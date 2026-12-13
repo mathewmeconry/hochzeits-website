@@ -1,0 +1,143 @@
+---
+const links = [
+  { href: '#ablauf', label: 'Ablauf' },
+  { href: '#location', label: 'Anreise' },
+  { href: '#hotel', label: 'Übernachtung' },
+  { href: '#infos', label: 'Gut zu wissen' },
+  { href: '#rsvp', label: 'Zusage' },
+  { href: '#fotos', label: 'Fotos' },
+];
+---
+
+<header class="nav" data-nav>
+  <nav class="nav__inner" aria-label="Hauptnavigation">
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menü">
+      <span></span><span></span><span></span>
+    </button>
+
+    <ul id="nav-links" class="nav__links">
+      {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+    </ul>
+  </nav>
+</header>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-nav]')!;
+  const toggle = nav.querySelector<HTMLButtonElement>('.nav__toggle')!;
+
+  const setOpen = (open: boolean) => {
+    nav.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+
+  toggle.addEventListener('click', () => setOpen(!nav.classList.contains('is-open')));
+  nav.querySelectorAll('.nav__links a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+
+  const onScroll = () => nav.classList.toggle('is-scrolled', window.scrollY > 40);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+</script>
+
+<style>
+  .nav {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .nav.is-scrolled,
+  .nav.is-open {
+    background: rgba(251, 252, 250, 0.92);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 1px 0 var(--color-line);
+  }
+
+  .nav__inner {
+    max-width: var(--max-width);
+    margin-inline: auto;
+    padding: 0.9rem clamp(1.25rem, 4vw, 2rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav__links {
+    display: flex;
+    gap: clamp(1rem, 2.5vw, 2.25rem);
+    list-style: none;
+  }
+
+  .nav__links a {
+    position: relative;
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--color-text);
+    padding-block: 0.3rem;
+  }
+
+  .nav__links a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0.25em;
+    bottom: 0;
+    height: 1px;
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transition: transform 0.25s ease;
+  }
+
+  .nav__links a:hover::after,
+  .nav__links a:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .nav__toggle {
+    display: none;
+    background: none;
+    border: 0;
+    padding: 0.5rem;
+    cursor: pointer;
+  }
+
+  .nav__toggle span {
+    display: block;
+    width: 1.4rem;
+    height: 1.5px;
+    margin: 0.3rem 0;
+    background: var(--color-accent-dark);
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+
+  @media (max-width: 920px) {
+    .nav__toggle { display: block; }
+
+    .nav__links {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      padding: 0.5rem 0 1.25rem;
+      background: rgba(251, 252, 250, 0.97);
+      box-shadow: 0 1px 0 var(--color-line);
+    }
+
+    .nav__links a {
+      display: block;
+      padding: 0.8rem 1rem;
+    }
+
+    .nav.is-open .nav__links { display: flex; }
+
+    .nav.is-open .nav__toggle span:nth-child(1) { transform: translateY(0.45rem) rotate(45deg); }
+    .nav.is-open .nav__toggle span:nth-child(2) { opacity: 0; }
+    .nav.is-open .nav__toggle span:nth-child(3) { transform: translateY(-0.45rem) rotate(-45deg); }
+  }
+</style>

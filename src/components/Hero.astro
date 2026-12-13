@@ -1,5 +1,57 @@
 ---
 import { wedding } from '../content/wedding';
+
+/*
+ * Eukalyptus-Kranz wie auf der Vorderseite der Einladung (bewusst grün,
+ * der Rest der Seite ist boho). Blätter werden deterministisch entlang eines
+ * Kreises verteilt; oben rechts bleibt eine Lücke für den geschwungenen Schriftzug.
+ */
+const C = 200;          // Mittelpunkt im 400×400-viewBox
+const R = 150;          // Radius des Kranzes
+const GAP_END = -15;    // Kranz beginnt nach der Lücke (Grad, 0° = rechts)
+const GAP_START = 268;  // … und endet kurz vor 12 Uhr
+
+const rad = (deg: number) => (deg * Math.PI) / 180;
+const pt = (deg: number, r: number) => [C + r * Math.cos(rad(deg)), C + r * Math.sin(rad(deg))];
+const rnd = (n: number) => {
+  const x = Math.sin(n * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+const greens = ['#7fa898', '#9cc3b2', '#5f8a7a', '#b3d3c4', '#6e9c8a'];
+
+const leaves = [];
+for (let i = 0, a = GAP_END; a <= GAP_START; i++, a += 5) {
+  for (const side of [-1, 1]) {
+    const [x, y] = pt(a, R + side * 3 + (rnd(i) - 0.5) * 10);
+    leaves.push({
+      x, y,
+      rot: a + 90 + side * (25 + rnd(i + side) * 45),
+      len: 16 + rnd(i * 3 + side) * 20,
+      fill: greens[Math.floor(rnd(i * 7 + side) * greens.length)],
+    });
+  }
+}
+
+const dots = [20, 75, 130, 160, 205, 250].map((a, i) => {
+  const [x, y] = pt(a, R + (i % 2 ? 22 : -22));
+  return { x, y };
+});
+
+const [sx, sy] = pt(GAP_END, R);
+const [ex, ey] = pt(GAP_START, R);
+const stem = `M${sx} ${sy} A${R} ${R} 0 1 1 ${ex} ${ey}`;
+
+const [tx1, ty1] = pt(-86, R + 22);
+const [tx2, ty2] = pt(-14, R + 22);
+const textArc = `M${tx1} ${ty1} A${R + 22} ${R + 22} 0 0 1 ${tx2} ${ty2}`;
+
+const countdownUnits = [
+  ['days', 'Tage'],
+  ['hours', 'Stunden'],
+  ['minutes', 'Minuten'],
+  ['seconds', 'Sekunden'],
+];
 ---
 
 <!--
@@ -7,32 +59,90 @@ import { wedding } from '../content/wedding';
   Um ein Foto zu verwenden, ergänze das Inline-Style-Attribut der Section:
     style="--hero-bg-image: url('/images/hero.jpg')"
   und setze die Overlay-Opacity auf einen passenden Wert (z. B. 0.55).
-  [PLACEHOLDER] Aktuell nur CSS-Farbverlauf ohne Foto.
+  [PLACEHOLDER] Aktuell weiss mit Eukalyptus-Kranz wie die Einladungskarte.
 -->
 <section class="hero" aria-label="Willkommen">
   <!-- [PLACEHOLDER] Foto-Overlay — wird sichtbar, sobald --hero-bg-image gesetzt ist -->
   <div class="hero__overlay" aria-hidden="true"></div>
 
-  <div class="hero__content">
-    <p class="hero__eyebrow" data-animate>Wir heiraten</p>
+  <div class="hero__wreath" data-animate>
+    <svg viewBox="0 0 400 400" aria-hidden="true">
+      <path d={stem} fill="none" stroke="#6e9c8a" stroke-width="1.2" opacity="0.7" />
+      {leaves.map((l) => (
+        <path
+          d="M0 0 Q0.5 -0.42 1 0 Q0.5 0.42 0 0Z"
+          transform={`translate(${l.x} ${l.y}) rotate(${l.rot}) scale(${l.len})`}
+          fill={l.fill}
+          opacity="0.85"
+        />
+      ))}
+      {dots.map((d) => <circle cx={d.x} cy={d.y} r="2" fill="var(--hero-copper)" />)}
+      <path id="hero-text-arc" d={textArc} fill="none" />
+      <text class="hero__arc-text">
+        <textPath href="#hero-text-arc" startOffset="50%" text-anchor="middle">WIR HEIRATEN</textPath>
+      </text>
+    </svg>
 
-    <h1 class="hero__names" data-animate data-delay="2">
+    <h1 class="hero__names">
+      <span class="hero__amp" aria-hidden="true">&amp;</span>
       <span>{wedding.partner1}</span>
-      <span class="hero__amp">&amp;</span>
+      <span class="sr-only">&amp;</span>
       <span>{wedding.partner2}</span>
     </h1>
-
-    <div class="ornament" data-animate data-delay="3">✦</div>
-
-    <p class="hero__date" data-animate data-delay="4">
-      <time datetime={wedding.dateISO}>{wedding.date}</time>
-    </p>
-
-    <p class="hero__venue" data-animate data-delay="5">{wedding.venue.name}</p>
   </div>
 
-  <a class="hero__scroll-hint" href="#location" aria-label="Weiter nach unten">↓</a>
+  <p class="hero__date" data-animate data-delay="2">
+    <time datetime={`${wedding.dateISO}T${wedding.time}`}>
+      {wedding.date} · {wedding.time} Uhr
+    </time>
+  </p>
+
+  <p class="hero__venue" data-animate data-delay="3">{wedding.venue.name}, Emmetten</p>
+
+  <!-- +02:00 = Schweizer Sommerzeit im Juni -->
+  <div
+    class="hero__countdown"
+    data-countdown={`${wedding.dateISO}T${wedding.time}:00+02:00`}
+    data-animate
+    data-delay="4"
+    aria-label="Countdown bis zur Hochzeit"
+  >
+    <p class="hero__countdown-caption">Noch</p>
+    <div class="hero__countdown-row">
+      {countdownUnits.map(([unit, label], i) => (
+        <>
+          {i > 0 && <span class="hero__count-sep" aria-hidden="true">:</span>}
+          <div class="hero__count">
+            <span class="hero__count-num" data-unit={unit}>–</span>
+            <span class="hero__count-label">{label}</span>
+          </div>
+        </>
+      ))}
+    </div>
+    <p class="hero__countdown-caption">bis wir Ja sagen</p>
+  </div>
+
+  <a class="hero__scroll-hint" href="#ablauf" aria-label="Weiter nach unten">↓</a>
 </section>
+
+<script>
+  const countdown = document.querySelector<HTMLElement>('[data-countdown]');
+  if (countdown) {
+    const target = new Date(countdown.dataset.countdown!).getTime();
+    const units: [string, number][] = [['days', 86400], ['hours', 3600], ['minutes', 60], ['seconds', 1]];
+    const tick = () => {
+      let rest = Math.max(0, Math.floor((target - Date.now()) / 1000));
+      for (const [unit, size] of units) {
+        const value = Math.floor(rest / size);
+        rest %= size;
+        countdown.querySelector(`[data-unit="${unit}"]`)!.textContent =
+          unit === 'days' ? String(value) : String(value).padStart(2, '0');
+      }
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+</script>
 
 <style>
   .hero {
@@ -42,6 +152,12 @@ import { wedding } from '../content/wedding';
      */
     --hero-bg-image: none; /* [PLACEHOLDER] */
 
+    /* Farben der Einladungs-Vorderseite, nur im Hero */
+    --hero-sage:      #7fa898;
+    --hero-sage-dark: #4f7a6a;
+    --hero-mint:      #bcdccf;
+    --hero-copper:    #c9977a;
+
     position: relative;
     min-height: 100svh;
     display: flex;
@@ -49,16 +165,9 @@ import { wedding } from '../content/wedding';
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 2rem 1.5rem;
+    padding: 2rem 1.5rem 5rem;
     overflow: hidden;
-
-    background: linear-gradient(
-      155deg,
-      var(--color-bg)           0%,
-      var(--color-blush-light)  38%,
-      var(--color-blush)        68%,
-      var(--color-bg-alt)       100%
-    );
+    background: #ffffff; /* Kartenweiss */
   }
 
   /* Zeigt ein Foto, wenn --hero-bg-image gesetzt ist */
@@ -68,66 +177,168 @@ import { wedding } from '../content/wedding';
     background-image: var(--hero-bg-image);
     background-size: cover;
     background-position: center;
-    /* [PLACEHOLDER] Opacity auf z. B. 1 setzen und Farbverlauf-Overlay ergänzen */
+    /* [PLACEHOLDER] Opacity auf z. B. 1 setzen */
     opacity: 0;
   }
 
-  .hero__content {
+  .hero__wreath {
     position: relative;
     z-index: 1;
-    max-width: 46rem;
+    width: min(88vw, 30rem, 50svh); /* Platz lassen für Datum + Countdown */
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
   }
 
-  .hero__eyebrow {
-    font-size: clamp(0.8rem, 1.8vw, 0.95rem);
-    font-weight: 400;
-    letter-spacing: 0.38em;
-    text-transform: uppercase;
-    color: var(--color-brown-mid);
-    margin-bottom: 1.75rem;
+  .hero__wreath svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
   }
 
-  .hero__names {
-    font-size: clamp(3.5rem, 11vw, 7.5rem);
+  .hero__arc-text {
+    font-family: var(--font-sans);
+    font-size: 13px;
     font-weight: 300;
-    font-style: italic;
-    letter-spacing: -0.01em;
-    color: var(--color-brown);
+    letter-spacing: 0.4em;
+    fill: var(--color-text);
+  }
+
+  /* „AURELIA / VIKTOR"-Stil der Karte: fett, gesperrt, gestapelt */
+  .hero__names {
+    position: relative;
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: center;
-    gap: 0.15em 0.55em;
+    flex-direction: column;
+    font-size: clamp(1.1rem, 4.2vw, 1.9rem);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+    padding-left: 0.3em; /* letter-spacing optisch zentrieren */
+    line-height: 1.45;
+    color: var(--color-text);
   }
 
   .hero__amp {
-    font-size: 0.6em;
-    color: var(--color-gold);
-    font-style: normal;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-script);
+    font-size: 9em; /* Great Vibes zeichnet das „&" sehr klein */
+    line-height: 0;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--hero-mint);
+    z-index: -1;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .hero__date {
-    font-size: clamp(1.05rem, 2.8vw, 1.45rem);
-    font-weight: 400;
-    letter-spacing: 0.14em;
-    color: var(--color-brown-mid);
+    position: relative;
+    z-index: 1;
+    margin-top: 1.5rem;
+    font-size: clamp(0.95rem, 2.4vw, 1.2rem);
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+    color: var(--color-text);
   }
 
   .hero__venue {
-    font-size: clamp(0.85rem, 2vw, 1.05rem);
-    font-weight: 300;
-    letter-spacing: 0.1em;
-    color: var(--color-greige);
-    margin-top: 0.55rem;
+    position: relative;
+    z-index: 1;
+    font-size: clamp(0.9rem, 2.2vw, 1.05rem);
+    color: var(--hero-sage-dark);
+    margin-top: 0.4rem;
   }
 
+  .hero__countdown {
+    position: relative;
+    z-index: 1;
+    margin-top: 1.75rem;
+  }
+
+  .hero__countdown-caption {
+    font-size: 0.7rem;
+    letter-spacing: 0.35em;
+    padding-left: 0.35em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+  }
+
+  /* Einheiten nebeneinander: [12] : [05] : [33] : [08] */
+  .hero__countdown-row {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+    gap: clamp(0.25rem, 1.2vw, 0.6rem);
+    margin-block: 0.6rem;
+  }
+
+  .hero__count {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  /* Countdown-Kachel */
+  .hero__count-num {
+    position: relative;
+    min-width: clamp(3rem, 14vw, 4.4rem);
+    padding: 0.45rem 0.5rem 0.35rem;
+    border-radius: 0.5rem;
+    background: linear-gradient(var(--hero-sage-dark) 50%, #46705f 50%);
+    box-shadow: 0 6px 14px -6px rgba(79, 122, 106, 0.6);
+    color: #ffffff;
+    font-size: clamp(1.5rem, 6vw, 2.3rem);
+    font-weight: 600;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Trennfuge in der Mitte der Kachel */
+  .hero__count-num::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .hero__count-sep {
+    font-size: clamp(1.4rem, 5vw, 2rem);
+    font-weight: 600;
+    line-height: 1.2;
+    padding-top: 0.45rem;
+    color: var(--hero-sage);
+  }
+
+  .hero__count-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    padding-left: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+  }
   .hero__scroll-hint {
     position: absolute;
-    bottom: 2.5rem;
+    bottom: 2rem;
     left: 50%;
     transform: translateX(-50%);
-    font-size: 1.4rem;
-    color: var(--color-gold);
+    font-size: 1.3rem;
+    color: var(--hero-sage);
     text-decoration: none;
     animation: hero-bounce 2.6s ease-in-out infinite;
     z-index: 1;

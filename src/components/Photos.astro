@@ -6,10 +6,10 @@ import { wedding } from '../content/wedding';
   <div class="photos__inner" data-animate>
     <span class="section-label">Erinnerungen</span>
     <h2 id="photos-heading">Fotos</h2>
-    <div class="ornament">✦</div>
+    <div class="ornament" aria-hidden="true"></div>
 
     <p class="photos__text">
-      Teilt eure schönsten Erinnerungen an unseren gemeinsamen Tag mit uns und allen Gästen.
+      Ladet eure schönsten Schnappschüsse von unserem gemeinsamen Tag hoch und teilt sie mit uns und allen Gästen.
     </p>
 
     <!--
@@ -17,7 +17,7 @@ import { wedding } from '../content/wedding';
       Fotoalbum-Link ersetzen (z. B. Google Fotos, iCloud, eigene Galerie).
       Upload-Logik noch nicht implementiert — Link reicht vorerst.
     -->
-    <a class="photos__btn" href={wedding.photosLink}>Fotos teilen →</a>
+    <a class="btn" href={wedding.photosLink} target="_blank" rel="noopener">Fotos hochladen →</a>
 
     <p class="photos__note">
       <!-- [PLACEHOLDER] Plattform-Hinweis ergänzen, z. B. „Über Google Fotos teilen" -->
@@ -27,7 +27,7 @@ import { wedding } from '../content/wedding';
 
 <style>
   .photos {
-    background: var(--color-bg-alt);
+    background: var(--color-bg);
     padding: var(--section-padding);
     text-align: center;
   }
@@ -37,43 +37,16 @@ import { wedding } from '../content/wedding';
     margin-inline: auto;
   }
 
-  .photos__inner h2 {
-    font-size: clamp(2rem, 5vw, 3.25rem);
-    font-weight: 300;
-    font-style: italic;
-    color: var(--color-brown);
-  }
-
   .photos__text {
     font-size: clamp(1rem, 2.5vw, 1.2rem);
-    color: var(--color-brown-mid);
     line-height: 1.95;
     margin-bottom: 2.75rem;
-  }
-
-  .photos__btn {
-    display: inline-block;
-    padding: 0.9rem 3.25rem;
-    background: var(--color-blush);
-    color: var(--color-brown);
-    text-decoration: none;
-    font-size: 0.95rem;
-    font-weight: 500;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    transition: background 0.28s ease;
-  }
-
-  .photos__btn:hover,
-  .photos__btn:focus-visible {
-    background: var(--color-blush-light);
-    outline: none;
   }
 
   .photos__note {
     margin-top: 1.25rem;
     font-size: 0.9rem;
-    color: var(--color-greige);
+    color: var(--color-text-light);
     min-height: 1.4em; /* reserve space for placeholder text */
   }
 </style>

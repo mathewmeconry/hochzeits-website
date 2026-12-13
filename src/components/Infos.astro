@@ -1,0 +1,187 @@
+---
+import { wedding } from '../content/wedding';
+
+const notAllowed = [
+  { color: '#ffffff', name: 'Weiss', note: 'Weiss ist ausgebucht – von der Braut.' },
+  { color: '#1f1f1f', name: 'Schwarz', note: 'Hochzeit, nicht Beerdigung – gestorben ist (noch) niemand.' },
+  { color: '#c0392b', name: 'Rot', note: 'Rot sehen wir an diesem Tag höchstens beim Wein.' },
+];
+
+// Beispiele für „alles andere ist erlaubt“
+const allowed = ['#9cc3b2', '#8fa9c9', '#e8b4b8', '#e6c87a', '#b7a6d1', '#d9a07c'];
+---
+
+<section id="infos" class="infos" aria-labelledby="infos-heading">
+  <div class="infos__inner">
+    <div class="infos__head" data-animate>
+      <span class="section-label">Gut zu wissen</span>
+      <h2 id="infos-heading">Für unsere Gäste</h2>
+      <div class="ornament" aria-hidden="true"></div>
+    </div>
+
+    <div class="infos__grid">
+      <article class="infos__card infos__card--wide" data-animate>
+        <h3 class="infos__title">Dresscode</h3>
+        <p class="infos__lead">Festlich &amp; elegant</p>
+        <p>Alle Farben sind herzlich willkommen – mit drei Ausnahmen:</p>
+
+        <ul class="dresscode__no">
+          {notAllowed.map((c) => (
+            <li>
+              <span class="swatch swatch--no" style={`--swatch: ${c.color}`} aria-hidden="true"></span>
+              <span><strong>{c.name}</strong><br /><span class="dresscode__note">{c.note}</span></span>
+            </li>
+          ))}
+        </ul>
+
+        <div class="dresscode__yes">
+          {allowed.map((c) => <span class="swatch swatch--small" style={`--swatch: ${c}`} aria-hidden="true"></span>)}
+          <span class="dresscode__note">… alles andere passt wunderbar.</span>
+        </div>
+      </article>
+
+      <article class="infos__card" data-animate data-delay="1">
+        <h3 class="infos__title">Kinder</h3>
+        <p>
+          Eure Kinder sind willkommen. Gleichzeitig gönnen wir euch auch gerne einen Tag ganz
+          ohne Nachwuchs. Gebt uns bei eurer Zusage einfach Bescheid, ob Kinder mitkommen.
+        </p>
+      </article>
+
+      <article class="infos__card" data-animate data-delay="2">
+        <h3 class="infos__title">Geschenke</h3>
+        <p>
+          Das grösste Geschenk ist, dass ihr mit uns feiert. Wer uns trotzdem etwas schenken
+          möchte: Wir freuen uns über einen Zustupf an unsere Flitterwochen.
+        </p>
+      </article>
+
+      <article class="infos__card" data-animate data-delay="3">
+        <h3 class="infos__title">Trauzeugen</h3>
+        <p class="infos__lead">{wedding.witnesses.join(' & ')}</p>
+        <p>
+          Ihr möchtet etwas vorbereiten oder habt Fragen? Die Kontaktdaten unserer Trauzeugen
+          findet ihr auf der Einladungskarte.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+  .infos {
+    background: var(--color-bg);
+    padding: var(--section-padding);
+  }
+
+  .infos__inner {
+    max-width: var(--max-width);
+    margin-inline: auto;
+  }
+
+  .infos__head {
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+
+  .infos__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
+
+  .infos__card {
+    padding: 2.25rem 2rem;
+    background: var(--color-bg-alt);
+    text-align: center;
+  }
+
+  .infos__card--wide {
+    grid-column: 1 / -1;
+  }
+
+  .infos__title {
+    font-size: 0.8rem;
+    font-weight: 400;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--color-accent-dark);
+    margin-bottom: 0.75rem;
+  }
+
+  .infos__lead {
+    font-size: 1.3rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* ── Dresscode ─────────────────────────────────────────────── */
+  .dresscode__no {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.5rem 3rem;
+    margin: 1.75rem 0;
+    text-align: left;
+  }
+
+  .dresscode__no li {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 16rem;
+    line-height: 1.5;
+  }
+
+  .dresscode__no strong {
+    font-weight: 600;
+  }
+
+  .dresscode__note {
+    font-size: 0.85rem;
+    color: var(--color-text-light);
+  }
+
+  .dresscode__yes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .dresscode__yes .dresscode__note {
+    margin-left: 0.5rem;
+  }
+
+  .swatch {
+    position: relative;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--swatch);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  }
+
+  .swatch--small {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+
+  /* Diagonaler Strich = „bitte nicht“ */
+  .swatch--no::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -12%;
+    width: 124%;
+    height: 2px;
+    background: var(--color-copper);
+    transform: rotate(-45deg);
+  }
+
+  @media (max-width: 860px) {
+    .infos__grid { grid-template-columns: 1fr; }
+  }
+</style>

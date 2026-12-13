@@ -5,14 +5,13 @@ import { wedding } from '../content/wedding';
 <footer class="footer" aria-label="Fußzeile">
   <div class="footer__inner">
     <p class="footer__names">
-      <span>{wedding.partner1}</span>
-      <span class="footer__amp">&amp;</span>
-      <span>{wedding.partner2}</span>
+      {wedding.partner1} &amp; {wedding.partner2}
     </p>
 
-    <div class="ornament footer__ornament">✦</div>
-
-    <time class="footer__date" datetime={wedding.dateISO}>{wedding.date}</time>
+    <address class="footer__venue">
+      {wedding.venue.name}<br />
+      {wedding.venue.address}
+    </address>
 
     <p class="footer__tagline">Wir freuen uns auf euch.</p>
   </div>
@@ -20,9 +19,9 @@ import { wedding } from '../content/wedding';
 
 <style>
   .footer {
-    background: var(--color-brown);
-    color: var(--color-blush-light);
-    padding: 5.5rem 2rem;
+    background: var(--color-accent-dark);
+    color: var(--color-bg);
+    padding: 5rem 2rem;
     text-align: center;
   }
 
@@ -32,40 +31,22 @@ import { wedding } from '../content/wedding';
   }
 
   .footer__names {
-    font-size: clamp(1.5rem, 4vw, 2.6rem);
-    font-weight: 300;
-    font-style: italic;
-    color: var(--color-blush-light);
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 0.15em 0.55em;
+    font-size: clamp(1.1rem, 3vw, 1.5rem);
+    text-transform: uppercase;
+    letter-spacing: 0.45em;
+    padding-left: 0.45em;
+    margin-bottom: 2rem;
   }
 
-  .footer__amp {
-    font-size: 0.7em;
-    color: var(--color-gold);
+  .footer__venue {
     font-style: normal;
-  }
-
-  .footer__ornament {
-    color: var(--color-gold);
-    opacity: 0.65;
-  }
-
-  .footer__date {
-    display: block;
-    font-size: 1rem;
-    letter-spacing: 0.22em;
-    color: var(--color-greige);
+    font-size: 1.05rem;
   }
 
   .footer__tagline {
-    margin-top: 1.75rem;
-    font-size: 0.88rem;
-    letter-spacing: 0.18em;
-    color: var(--color-greige);
-    opacity: 0.65;
+    margin-top: 2rem;
+    font-size: 0.9rem;
+    letter-spacing: 0.15em;
+    color: var(--color-bg-alt);
   }
 </style>

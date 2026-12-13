@@ -8,6 +8,7 @@ export const wedding = {
 
   date: "12. Juni 2027",
   dateISO: "2027-06-12",
+  time: "14:00",
 
   venue: {
     name: "Seeblick Höhenhotel",
@@ -16,11 +17,35 @@ export const wedding = {
       "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d39405.3062586121!2d8.508931020486427!3d46.952317897238544!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x47855a1935eb3193%3A0x822ba8202ab9572c!2sSeeblick%20H%C3%B6henhotel!5e1!3m2!1sde!2sch!4v1779014135639!5m2!1sde!2sch",
   },
 
-  // [PLACEHOLDER] Replace with the actual RSVP deadline
-  rsvpDeadline: "1. März 2027", // [PLACEHOLDER]
+  parking: "Parkplätze stehen direkt vor dem Hotel zur Verfügung.",
 
-  // [PLACEHOLDER] Replace with the actual RSVP form URL
-  rsvpLink: "#", // [PLACEHOLDER]
+  publicTransport: {
+    // Ziel-Haltestelle für den SBB-Deeplink
+    stopName: "Emmetten, Post",
+  },
+
+  hotel: {
+    email: "info@hotelseeblick.ch",
+    phone: "+41 41 624 41 41",
+    bookingCode: "Hochzeit Kerstin & Mathias_270612",
+  },
+
+  // [PLACEHOLDER] Tagesablauf anpassen
+  schedule: [
+    { time: "14:00", title: "Trauung", text: "Wir geben uns das Ja-Wort." },
+    { time: "15:00", title: "Apéro", text: "Anstossen mit Blick auf den See." },
+    { time: "18:30", title: "Abendessen", text: "Gemeinsames Dinner im Hotel." },
+    { time: "21:30", title: "Party", text: "Tanzen bis in die Nacht." },
+  ],
+
+  // Schlechtwetter-Programm: leer lassen, solange es noch nicht feststeht
+  // (dann erscheint „folgt in Kürze“). Gleiches Format wie schedule.
+  scheduleBadWeather: [] as { time: string; title: string; text: string }[],
+
+  witnesses: ["Laura", "Michael"],
+
+  rsvpDeadline: "31. Dezember 2026",
+
   // [PLACEHOLDER] Replace with the actual shared photo album URL
   photosLink: "#", // [PLACEHOLDER]
 } as const;

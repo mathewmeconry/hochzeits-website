@@ -1,0 +1,127 @@
+---
+import { wedding } from '../content/wedding';
+
+const { email, phone, bookingCode } = wedding.hotel;
+const mailHref = `mailto:${email}?subject=${encodeURIComponent(`Zimmerreservation – ${bookingCode}`)}`;
+const telHref = `tel:${phone.replace(/\s/g, '')}`;
+---
+
+<section id="hotel" class="hotel" aria-labelledby="hotel-heading">
+  <div class="hotel__inner" data-animate>
+    <span class="section-label">Übernachtung</span>
+    <h2 id="hotel-heading">Hotelzimmer</h2>
+    <div class="ornament" aria-hidden="true"></div>
+
+    <p class="hotel__text">
+      Bleibt doch über Nacht! Zimmer im {wedding.venue.name} reserviert ihr direkt
+      beim Hotel per <span class="nowrap">E-Mail</span> oder Telefon.
+    </p>
+
+    <div class="hotel__card">
+      <div class="hotel__contacts">
+        <a class="hotel__contact" href={mailHref}>
+          <span class="hotel__label">E-Mail</span>
+          <span class="hotel__value">{email}</span>
+        </a>
+        <a class="hotel__contact" href={telHref}>
+          <span class="hotel__label">Telefon</span>
+          <span class="hotel__value">{phone}</span>
+        </a>
+      </div>
+
+      <div class="hotel__code-row">
+        <span class="hotel__label">Buchungscode – bitte bei der Reservation angeben</span>
+        <span class="hotel__code">{bookingCode}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hotel {
+    background: var(--color-bg-alt);
+    padding: var(--section-padding);
+    text-align: center;
+  }
+
+  .hotel__inner {
+    max-width: 38rem;
+    margin-inline: auto;
+  }
+
+  .hotel__text {
+    font-size: clamp(1rem, 2.5vw, 1.15rem);
+    line-height: 1.9;
+    text-wrap: balance;
+    margin-bottom: 2.5rem;
+  }
+
+  .nowrap { white-space: nowrap; }
+
+  .hotel__card {
+    background: var(--color-bg);
+    border: 1px solid var(--color-line);
+  }
+
+  .hotel__contacts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hotel__contact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.6rem 1rem;
+    text-decoration: none;
+    transition: background 0.25s ease;
+  }
+
+  .hotel__contact + .hotel__contact {
+    border-left: 1px solid var(--color-line);
+  }
+
+  .hotel__contact:hover,
+  .hotel__contact:focus-visible {
+    background: var(--color-bg-alt);
+    outline: none;
+  }
+
+  .hotel__label {
+    font-size: 0.68rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+  }
+
+  .hotel__value {
+    font-size: 1.05rem;
+    color: var(--color-accent-dark);
+  }
+
+  .hotel__code-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1.6rem 1rem 1.8rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .hotel__code {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--color-text);
+    user-select: all; /* ein Klick markiert den ganzen Code zum Kopieren */
+  }
+
+  @media (max-width: 520px) {
+    .hotel__contacts { grid-template-columns: 1fr; }
+
+    .hotel__contact + .hotel__contact {
+      border-left: 0;
+      border-top: 1px solid var(--color-line);
+    }
+  }
+</style>
