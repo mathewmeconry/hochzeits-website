@@ -2,7 +2,6 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://mathewmeconry.github.io',
-  base: '/hochzeits-website',
+  site: 'https://kerstin-mathias.ch',
   output: 'static',
 });
