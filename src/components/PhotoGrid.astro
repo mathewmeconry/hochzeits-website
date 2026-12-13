@@ -1,0 +1,580 @@
+---
+import { wedding } from '../content/wedding';
+
+interface Props {
+  // Homepage teaser: newest photo large, four small, last tile links to the full gallery.
+  preview?: boolean;
+}
+
+const { preview = false } = Astro.props;
+const hasEmpty = Astro.slots.has('empty');
+---
+
+<div
+  class:list={['photo-grid', preview ? 'photo-grid--preview' : 'photo-grid--all']}
+  data-gallery-url={wedding.photoGalleryUrl}
+  data-preview={preview ? '' : undefined}
+  hidden
+>
+  {preview && (
+    <div class="photo-grid__head">
+      <span>Neueste Fotos</span>
+      <a href="/galerie">Zur Galerie</a>
+    </div>
+  )}
+  <ul class="photo-grid__list"></ul>
+  {hasEmpty && <div class="photo-grid__empty" hidden><slot name="empty" /></div>}
+</div>
+
+<dialog class="lightbox" aria-label="Foto ansehen">
+  <div class="lightbox__bar">
+    <span class="lightbox__count" aria-live="polite"></span>
+    <div class="lightbox__actions">
+      <a class="lightbox__icon lightbox__download" href="#" aria-label="Herunterladen" title="Herunterladen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" /></svg>
+      </a>
+      <button type="button" class="lightbox__icon lightbox__close" aria-label="Schliessen" title="Schliessen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
+  </div>
+  <div class="lightbox__stage">
+    <button type="button" class="lightbox__nav lightbox__prev" aria-label="Vorheriges Foto">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </button>
+    <div class="lightbox__media"></div>
+    <button type="button" class="lightbox__nav lightbox__next" aria-label="Nächstes Foto">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
+  </div>
+</dialog>
+
+<script>
+  import { VIDEO_EXT, PHOTOS_CHANGED } from '../lib/photos';
+
+  const PREVIEW_TILES = 5;
+  const GALLERY_HREF = '/galerie';
+
+  const root = document.querySelector<HTMLElement>('.photo-grid')!;
+  const list = root.querySelector<HTMLUListElement>('.photo-grid__list')!;
+  const empty = root.querySelector<HTMLElement>('.photo-grid__empty');
+  const dialog = document.querySelector<HTMLDialogElement>('.lightbox')!;
+  const media = dialog.querySelector<HTMLElement>('.lightbox__media')!;
+  const count = dialog.querySelector<HTMLElement>('.lightbox__count')!;
+  const prev = dialog.querySelector<HTMLButtonElement>('.lightbox__prev')!;
+  const next = dialog.querySelector<HTMLButtonElement>('.lightbox__next')!;
+  const download = dialog.querySelector<HTMLAnchorElement>('.lightbox__download')!;
+  const baseUrl = root.dataset.galleryUrl!;
+  const preview = root.dataset.preview !== undefined;
+
+  type Photo = { thumb: string; original: string; isVideo: boolean; modified: number };
+  let photos: Photo[] = [];
+  let current = 0;
+
+  const thumbUrl = (p: Photo) => `${baseUrl}/thumbs/${encodeURIComponent(p.thumb)}`;
+  const originalUrl = (p: Photo) => `${baseUrl}/${encodeURIComponent(p.original)}`;
+  const label = (p: Photo) => (p.isVideo ? 'Video von der Hochzeit' : 'Foto von der Hochzeit');
+
+  function thumbImg(photo: Photo) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.onload = () => img.classList.add('is-loaded'); // fades in
+    img.src = thumbUrl(photo);
+    return img;
+  }
+
+  function tile(photo: Photo, index: number) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = photo.isVideo ? 'is-video' : '';
+    button.setAttribute('aria-label', label(photo));
+    button.onclick = () => open(index);
+    button.append(thumbImg(photo));
+    return button;
+  }
+
+  // Last preview tile: links to the full gallery and shows how many more there are.
+  function moreTile(photo: Photo, hidden: number) {
+    const link = document.createElement('a');
+    link.href = GALLERY_HREF;
+    link.className = 'photo-grid__more';
+    link.setAttribute('aria-label', `Alle ${photos.length} Fotos und Videos ansehen`);
+    const overlay = document.createElement('span');
+    overlay.innerHTML = `<strong>+${hidden}</strong>Alle ansehen`;
+    link.append(thumbImg(photo), overlay);
+    return link;
+  }
+
+  // Full gallery: photos keep their proportions, dealt round-robin into columns so the
+  // newest-first order still reads left to right.
+  const columnCount = () => (root.clientWidth >= 1000 ? 4 : root.clientWidth >= 600 ? 3 : 2);
+  let renderedColumns = 0;
+
+  function renderMasonry() {
+    renderedColumns = columnCount();
+    const columns = Array.from({ length: renderedColumns }, () => {
+      const column = document.createElement('li');
+      column.className = 'photo-grid__col';
+      column.append(document.createElement('ul'));
+      return column;
+    });
+    photos.forEach((photo, index) => {
+      const li = document.createElement('li');
+      li.append(tile(photo, index));
+      columns[index % renderedColumns].firstElementChild!.append(li);
+    });
+    list.replaceChildren(...columns);
+  }
+
+  function renderPreview() {
+    const shown = photos.slice(0, PREVIEW_TILES);
+    const hidden = photos.length - shown.length;
+    list.replaceChildren(
+      ...shown.map((photo, index) => {
+        const li = document.createElement('li');
+        const isLast = index === shown.length - 1;
+        li.append(isLast && hidden > 0 ? moreTile(photo, hidden + 1) : tile(photo, index));
+        return li;
+      }),
+    );
+    list.classList.toggle('is-mosaic', shown.length === PREVIEW_TILES);
+  }
+
+  function render() {
+    // Unhide first: the masonry needs the real width to pick its column count.
+    if (empty) empty.hidden = photos.length > 0;
+    root.hidden = photos.length === 0 && !empty;
+    if (preview) renderPreview();
+    else renderMasonry();
+
+    const videos = photos.filter((p) => p.isVideo).length;
+    const images = photos.length - videos;
+    const parts = [images && `${images} ${images === 1 ? 'Foto' : 'Fotos'}`, videos && `${videos} ${videos === 1 ? 'Video' : 'Videos'}`];
+    document.querySelectorAll<HTMLElement>('[data-photo-count]').forEach((el) => {
+      el.textContent = parts.filter(Boolean).join(' und ');
+    });
+  }
+
+  // Lists thumbs/ via the proxy (WebDAV multistatus), newest first. thumbs/<original>.jpg ↔ <original>
+  let request = 0;
+  async function load() {
+    const mine = ++request;
+    try {
+      const response = await fetch(baseUrl, { cache: 'no-store' });
+      if (!response.ok) return;
+      const body = await response.text();
+      if (mine !== request) return; // a newer load is under way
+      const xml = new DOMParser().parseFromString(body, 'application/xml');
+      const openThumb = dialog.open ? photos[current]?.thumb : undefined;
+      photos = Array.from(xml.getElementsByTagNameNS('DAV:', 'response'))
+        .map((entry) => ({
+          href: entry.getElementsByTagNameNS('DAV:', 'href')[0]?.textContent ?? '',
+          modified: Date.parse(entry.getElementsByTagNameNS('DAV:', 'getlastmodified')[0]?.textContent ?? ''),
+        }))
+        .filter(({ href }) => href.endsWith('.jpg')) // skips the folder entry itself
+        .map(({ href, modified }) => {
+          const thumb = decodeURIComponent(href.split('/').pop()!);
+          const original = thumb.slice(0, -'.jpg'.length);
+          return { thumb, original, isVideo: VIDEO_EXT.test(original), modified };
+        })
+        .sort((a, b) => b.modified - a.modified || b.thumb.localeCompare(a.thumb));
+      // Keep the lightbox on the same photo when new uploads shift the order.
+      if (openThumb) current = Math.max(0, photos.findIndex((p) => p.thumb === openThumb));
+      render();
+    } catch {
+      // The gallery is optional; the rest of the page works without it.
+    }
+  }
+
+  function show(index: number) {
+    if (photos.length === 0) return;
+    current = (index + photos.length) % photos.length;
+    const photo = photos[current];
+    if (photo.isVideo) {
+      const video = document.createElement('video');
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = 'metadata';
+      video.poster = thumbUrl(photo);
+      video.src = originalUrl(photo);
+      media.replaceChildren(video);
+    } else {
+      // Show the preview at once, swap in the original when loaded (stays on the preview if the
+      // browser can't display it, e.g. HEIC outside Safari).
+      const img = document.createElement('img');
+      img.src = thumbUrl(photo);
+      img.alt = label(photo);
+      const full = new Image();
+      full.onload = () => {
+        if (photos[current]?.thumb === photo.thumb) img.src = full.src;
+      };
+      full.src = originalUrl(photo);
+      media.replaceChildren(img);
+    }
+    count.textContent = `${current + 1} / ${photos.length}`;
+    download.href = `${originalUrl(photo)}?download=1`;
+    prev.hidden = next.hidden = photos.length < 2;
+  }
+
+  function open(index: number) {
+    show(index);
+    dialog.showModal();
+  }
+
+  prev.onclick = () => show(current - 1);
+  next.onclick = () => show(current + 1);
+  dialog.querySelector<HTMLButtonElement>('.lightbox__close')!.onclick = () => dialog.close();
+  dialog.addEventListener('close', () => media.replaceChildren()); // stops a playing video
+  dialog.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    if (target === dialog || target.classList.contains('lightbox__stage') || target === media) dialog.close();
+  });
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') show(current - 1);
+    if (e.key === 'ArrowRight') show(current + 1);
+  });
+
+  let touchX = 0;
+  media.addEventListener('touchstart', (e) => (touchX = e.touches[0].clientX), { passive: true });
+  media.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50 && photos.length > 1) show(current + (dx < 0 ? 1 : -1));
+  });
+
+  if (!preview) {
+    window.addEventListener('resize', () => {
+      if (photos.length && columnCount() !== renderedColumns) renderMasonry();
+    });
+  }
+
+  document.addEventListener(PHOTOS_CHANGED, load);
+  load();
+</script>
+
+<style>
+  .photo-grid__list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+  }
+
+  /* ── Homepage teaser ─────────────────────────────────────── */
+  /* Space above the teaser; the root is hidden while there are no photos, so no empty gap. */
+  .photo-grid--preview {
+    margin-top: 3rem;
+  }
+
+  .photo-grid__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .photo-grid__head span {
+    color: var(--color-text-light);
+  }
+
+  .photo-grid__head a {
+    color: var(--color-accent-dark);
+    font-weight: 400;
+    text-underline-offset: 0.25em;
+  }
+
+  .photo-grid--preview .photo-grid__list {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+  }
+
+  /* Newest photo large when the mosaic is complete (5 tiles) */
+  .photo-grid--preview .photo-grid__list.is-mosaic :global(li:first-child) {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+
+  @media (max-width: 36rem) {
+    .photo-grid--preview .photo-grid__list {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  /* ── Full gallery: album-style columns, photos uncropped ──── */
+  .photo-grid--all .photo-grid__list {
+    --gap: clamp(0.5rem, 1.6vw, 1.1rem);
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gap);
+    padding-inline: 0.5rem; /* the page itself has no side padding on phones */
+  }
+
+  @media (min-width: 40rem) {
+    .photo-grid--all .photo-grid__list {
+      padding-inline: 0;
+    }
+  }
+
+  .photo-grid--all .photo-grid__list :global(.photo-grid__col) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .photo-grid--all .photo-grid__list :global(.photo-grid__col > ul) {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+  }
+
+  /* ── Tiles (created by the script, hence :global) ─────────── */
+  .photo-grid__list :global(button),
+  .photo-grid__list :global(.photo-grid__more) {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 0;
+    border: none;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    background: var(--color-bg-alt);
+    cursor: zoom-in;
+  }
+
+  /* Album: natural proportions; a 4:5 placeholder until the preview has loaded */
+  .photo-grid--all .photo-grid__list :global(button) {
+    aspect-ratio: auto;
+    min-height: 6rem;
+  }
+
+  .photo-grid__list :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  .photo-grid__list :global(img.is-loaded) {
+    opacity: 1;
+  }
+
+  .photo-grid--all .photo-grid__list :global(img) {
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+
+  .photo-grid--all .photo-grid__list :global(img.is-loaded) {
+    aspect-ratio: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .photo-grid__list :global(img) {
+      transition: none;
+    }
+  }
+
+  .photo-grid__list :global(button:focus-visible),
+  .photo-grid__list :global(.photo-grid__more:focus-visible) {
+    outline: 2px solid var(--color-accent-dark);
+    outline-offset: 2px;
+  }
+
+  /* Play badge on video previews */
+  .photo-grid__list :global(button.is-video)::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2.5rem;
+    height: 2.5rem;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background:
+      no-repeat 56% 50% / 0.8rem
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M0 0l10 6-10 6z' fill='%23fff'/%3E%3C/svg%3E"),
+      rgb(28 36 32 / 0.5);
+  }
+
+  /* "+N Alle ansehen" on the last teaser tile */
+  .photo-grid__list :global(.photo-grid__more) {
+    cursor: pointer;
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .photo-grid__list :global(.photo-grid__more span) {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    background: rgb(28 36 32 / 0.55);
+    font-size: 0.85rem;
+    transition: background 0.2s ease;
+  }
+
+  .photo-grid__list :global(.photo-grid__more strong) {
+    font-size: clamp(1.4rem, 3.5vw, 1.9rem);
+    font-weight: 300;
+    line-height: 1;
+  }
+
+  .photo-grid__list :global(.photo-grid__more:hover span) {
+    background: rgb(28 36 32 / 0.68);
+  }
+
+  /* ── Lightbox ─────────────────────────────────────────────── */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: rgb(28 36 32 / 0.97);
+    color: #fff;
+  }
+
+  .lightbox[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .lightbox::backdrop {
+    background: transparent;
+  }
+
+  :global(html:has(.lightbox[open])) {
+    overflow: hidden;
+  }
+
+  .lightbox__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+  }
+
+  .lightbox__count {
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    font-variant-numeric: tabular-nums;
+    color: rgb(255 255 255 / 0.7);
+  }
+
+  .lightbox__actions {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .lightbox svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .lightbox__icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  .lightbox__icon:hover,
+  .lightbox__icon:focus-visible {
+    background: rgb(255 255 255 / 0.12);
+    outline: none;
+  }
+
+  .lightbox__stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 0 clamp(0.5rem, 6vw, 5.5rem) clamp(0.75rem, 3vw, 2rem);
+  }
+
+  .lightbox__media {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+
+  .lightbox__media :global(img),
+  .lightbox__media :global(video) {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 0.25rem;
+    animation: lightbox-in 0.25s ease;
+  }
+
+  @keyframes lightbox-in {
+    from { opacity: 0; }
+  }
+
+  .lightbox__nav {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgb(28 36 32 / 0.45);
+    color: #fff;
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: background 0.2s ease;
+  }
+
+  .lightbox__nav:hover,
+  .lightbox__nav:focus-visible {
+    background: rgb(255 255 255 / 0.15);
+    outline: none;
+  }
+
+  .lightbox__nav[hidden] {
+    display: none;
+  }
+
+  .lightbox__prev { left: clamp(0.25rem, 1.5vw, 1.25rem); }
+  .lightbox__next { right: clamp(0.25rem, 1.5vw, 1.25rem); }
+
+  /* Phones: swipe instead of arrows */
+  @media (hover: none) and (max-width: 36rem) {
+    .lightbox__nav { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lightbox__media :global(img),
+    .lightbox__media :global(video) {
+      animation: none;
+    }
+  }
+</style>

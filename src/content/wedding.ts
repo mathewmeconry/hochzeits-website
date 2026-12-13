@@ -49,6 +49,7 @@ export const wedding = {
 
   // Upload proxy in front of the Nextcloud file drop (gitops/hochzeit-upload in my-infra).
   photoUploadUrl: "https://photodrop.blockbite.ch/upload",
+  photoGalleryUrl: "https://photodrop.blockbite.ch/photos",
   // Must match GUEST_CODE in the proxy's secret
   photoUploadCode: "cZLIrdBM9d6aePBs7A6T5c8Xi7HBfHbEtMzkDunvRsw=",
 } as const;

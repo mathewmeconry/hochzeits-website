@@ -1,0 +1,87 @@
+---
+import Layout    from '../layouts/Layout.astro';
+import Nav       from '../components/Nav.astro';
+import PhotoGrid from '../components/PhotoGrid.astro';
+import Footer    from '../components/Footer.astro';
+import { wedding } from '../content/wedding';
+---
+
+<Layout
+  title={`Galerie · ${wedding.partner1} & ${wedding.partner2}`}
+  description={`Alle Fotos und Videos von der Hochzeit von ${wedding.partner1} & ${wedding.partner2}.`}
+>
+  <Nav />
+  <main class="gallery-page">
+    <header class="gallery-page__header">
+      <span class="section-label">Erinnerungen</span>
+      <h1>Galerie</h1>
+      <div class="ornament" aria-hidden="true"></div>
+      <p class="gallery-page__meta">
+        <span data-photo-count></span>
+        <a href="/#fotos">Eigene Fotos hochladen</a>
+      </p>
+    </header>
+
+    <PhotoGrid>
+      <p slot="empty" class="gallery-page__empty">
+        Noch keine Fotos. <a href="/#fotos">Ladet die ersten hoch</a> – sie erscheinen sofort hier.
+      </p>
+    </PhotoGrid>
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  /* Footer stays at the bottom even while the gallery is short (styles here load on /galerie only). */
+  :global(body) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  /* Same rhythm as the sections on the homepage; top padding clears the fixed nav. */
+  .gallery-page {
+    flex: 1;
+    width: 100%;
+    max-width: var(--max-width);
+    margin-inline: auto;
+    padding: clamp(6rem, 12vw, 9rem) clamp(0rem, 3vw, 2rem) clamp(4rem, 8vw, 6rem);
+  }
+
+  .gallery-page__header {
+    margin-bottom: clamp(2rem, 5vw, 3rem);
+    padding-inline: 1.5rem;
+    text-align: center;
+  }
+
+  /* h1 here mirrors the section titles (h2) on the homepage */
+  h1 {
+    font-size: clamp(1.3rem, 3.5vw, 1.7rem);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .gallery-page__meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 1.5rem;
+    font-size: 0.9rem;
+    color: var(--color-text-light);
+  }
+
+  .gallery-page__meta span:empty {
+    display: none;
+  }
+
+  .gallery-page a {
+    color: var(--color-accent-dark);
+    text-underline-offset: 0.2em;
+  }
+
+  .gallery-page__empty {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--color-text-light);
+  }
+</style>
