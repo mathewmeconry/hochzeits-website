@@ -37,7 +37,7 @@ const sbbUrl = `https://www.sbb.ch/de?nach=${encodeURIComponent(pt.stopName)}`;
       <article class="location__card" data-animate data-delay="1">
         <h3 class="location__card-title">Auto &amp; Parkieren</h3>
         <p>{wedding.parking}</p>
-        <a class="location__card-link" href={carRouteUrl} target="_blank" rel="noopener">Route mit dem Auto →</a>
+        <a class="location__card-link" href={carRouteUrl} target="_blank" rel="noopener">Route mit dem Auto</a>
       </article>
 
       <article class="location__card" data-animate data-delay="2">
@@ -47,7 +47,7 @@ const sbbUrl = `https://www.sbb.ch/de?nach=${encodeURIComponent(pt.stopName)}`;
           <strong>Kostenloser Shuttle:</strong> Ab «{pt.stopName}» holt euch das Hotel ab,
           wenn ihr ihm vorher eure Ankunftszeit mitteilt.
         </p>
-        <a class="location__card-link" href={sbbUrl} target="_blank" rel="noopener">Verbindung im SBB-Fahrplan →</a>
+        <a class="location__card-link" href={sbbUrl} target="_blank" rel="noopener">Verbindung im SBB-Fahrplan</a>
       </article>
     </div>
   </div>
@@ -97,26 +97,33 @@ const sbbUrl = `https://www.sbb.ch/de?nach=${encodeURIComponent(pt.stopName)}`;
     filter: grayscale(40%);
   }
 
+  /* Two open columns split by a hairline instead of two boxes */
   .location__travel {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
     margin-top: 4rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--color-line);
   }
 
   .location__card {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    padding: 2rem;
-    background: var(--color-bg-alt);
+    padding-inline: clamp(0rem, 4vw, 3rem);
+  }
+
+  .location__card:first-child {
+    padding-left: 0;
+  }
+
+  .location__card + .location__card {
+    border-left: 1px solid var(--color-line);
   }
 
   .location__card-title {
-    font-size: 0.8rem;
-    font-weight: 400;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
+    font-size: 1.05rem;
+    font-weight: 600;
     color: var(--color-accent-dark);
   }
 
@@ -125,24 +132,23 @@ const sbbUrl = `https://www.sbb.ch/de?nach=${encodeURIComponent(pt.stopName)}`;
   }
 
   .location__shuttle {
-    padding: 0.9rem 1rem;
-    background: var(--color-bg);
+    padding-left: 1rem;
+    border-left: 2px solid var(--color-copper);
     font-size: 0.92rem;
     line-height: 1.7;
   }
 
   .location__card-link {
-    margin-top: auto;
-    font-size: 0.8rem;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    text-decoration: none;
+    align-self: flex-start;
+    margin-top: 0.5rem;
+    font-weight: 400;
     color: var(--color-accent-dark);
+    text-underline-offset: 0.25em;
   }
 
   .location__card-link:hover,
   .location__card-link:focus-visible {
-    text-decoration: underline;
+    color: var(--color-text);
   }
 
   @media (max-width: 680px) {
@@ -152,6 +158,14 @@ const sbbUrl = `https://www.sbb.ch/de?nach=${encodeURIComponent(pt.stopName)}`;
     }
 
     .location__intro { gap: 2.5rem; }
-    .location__travel { margin-top: 2.5rem; }
+    .location__travel { margin-top: 2.5rem; gap: 2.5rem; }
+
+    .location__card { padding-inline: 0; }
+
+    .location__card + .location__card {
+      border-left: 0;
+      padding-top: 2.5rem;
+      border-top: 1px solid var(--color-line);
+    }
   }
 </style>

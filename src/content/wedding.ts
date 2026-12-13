@@ -10,6 +10,8 @@ export const wedding = {
   dateISO: "2027-06-12",
   time: "14:00", // Eintreffen der Gäste
   ceremonyTime: "14:30", // Ziel des Countdowns
+  // Ab der Trauung (ceremonyTime) läuft der Hochzeitstag-Modus, ab hier wird die Startseite zur Fotoseite
+  afterWeddingFrom: "2027-06-13T00:00:00+02:00",
 
   venue: {
     name: "Seeblick Höhenhotel",
@@ -53,3 +55,6 @@ export const wedding = {
   // Must match GUEST_CODE in the proxy's secret
   photoUploadCode: "cZLIrdBM9d6aePBs7A6T5c8Xi7HBfHbEtMzkDunvRsw=",
 } as const;
+
+// Countdown target and start of the wedding-day mode (+02:00 = Swiss summer time in June)
+export const ceremonyAt = `${wedding.dateISO}T${wedding.ceremonyTime}:00+02:00`;

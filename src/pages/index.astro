@@ -24,3 +24,46 @@ import Footer    from '../components/Footer.astro';
   </main>
   <Footer />
 </Layout>
+
+<style>
+  :global(:is(.is-wedding-day, .is-after-wedding)) main {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /*
+   * On the wedding day (class set in Layout.astro): no RSVP, photo upload right after the schedule.
+   * Anreise moves to the end (everyone is there by then) so the section colours keep alternating:
+   * hero, Ablauf (alt), Fotos, Übernachtung (alt), Gut zu wissen, Anreise (alt).
+   */
+  :global(.is-wedding-day) :global(.hero)     { order: -3; }
+  :global(.is-wedding-day) :global(#ablauf)   { order: -2; }
+  :global(.is-wedding-day) :global(#fotos)    { order: -1; }
+  :global(.is-wedding-day) :global(#location) { order: 1; background: var(--color-bg-alt); }
+  :global(.is-wedding-day) :global(#rsvp)     { display: none; }
+
+  /* Nav follows the page: Fotos second, Anreise last, Zusage gone */
+  :global(.is-wedding-day .nav__links li:first-child)  { order: -2; }
+  :global(.is-wedding-day .nav__links li:last-child)   { order: -1; }
+  :global(.is-wedding-day .nav__links li:nth-child(2)) { order: 1; }
+  :global(.is-wedding-day .nav__links li:nth-child(5)) { display: none; }
+
+  /* After the wedding: the homepage becomes a photo page. */
+
+  :global(.is-after-wedding) :global(#fotos) {
+    order: -1;
+  }
+
+  :global(.is-after-wedding) :global(.hero) {
+    order: -2;
+  }
+
+  :global(.is-after-wedding) :global(:is(#ablauf, #location, #hotel, #infos, #rsvp)) {
+    display: none;
+  }
+
+  /* Nav: only "Fotos" (the last link) is left */
+  :global(.is-after-wedding .nav__links li:not(:last-child)) {
+    display: none;
+  }
+</style>

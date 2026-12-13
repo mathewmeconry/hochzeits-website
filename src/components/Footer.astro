@@ -13,7 +13,10 @@ import { wedding } from '../content/wedding';
       {wedding.venue.address}
     </address>
 
-    <p class="footer__tagline">Wir freuen uns auf euch.</p>
+    <!-- One line per phase (classes set in Layout.astro) -->
+    <p class="footer__tagline footer__tagline--before">Wir freuen uns auf euch.</p>
+    <p class="footer__tagline footer__tagline--day">Schön, dass ihr da seid.</p>
+    <p class="footer__tagline footer__tagline--after">Danke für einen unvergesslichen Tag.</p>
   </div>
 </footer>
 
@@ -48,5 +51,16 @@ import { wedding } from '../content/wedding';
     font-size: 0.9rem;
     letter-spacing: 0.15em;
     color: var(--color-bg-alt);
+  }
+
+  .footer__tagline--day,
+  .footer__tagline--after,
+  :global(:is(.is-wedding-day, .is-after-wedding)) .footer__tagline--before {
+    display: none;
+  }
+
+  :global(.is-wedding-day) .footer__tagline--day,
+  :global(.is-after-wedding) .footer__tagline--after {
+    display: block;
   }
 </style>

@@ -81,37 +81,50 @@ const allowed = ['#9cc3b2', '#8fa9c9', '#e8b4b8', '#e6c87a', '#b7a6d1', '#d9a07c
 
   .infos__head {
     text-align: center;
-    margin-bottom: 1rem;
+    margin-bottom: 2rem;
   }
 
   .infos__grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 1.5rem;
+    gap: 3rem clamp(1.5rem, 4vw, 3.5rem);
   }
 
+  /* Kinder, Geschenke, Trauzeugen: open, left-aligned columns under a hairline */
   .infos__card {
-    padding: 2.25rem 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-line);
+    text-align: left;
+  }
+
+  .infos__card p {
+    line-height: 1.75;
+  }
+
+  /* The dress code is the one highlighted block */
+  .infos__card--wide {
+    grid-column: 1 / -1;
+    padding: 2.5rem 2rem;
+    border-top: 0;
     background: var(--color-bg-alt);
     text-align: center;
   }
 
-  .infos__card--wide {
-    grid-column: 1 / -1;
-  }
-
   .infos__title {
-    font-size: 0.8rem;
-    font-weight: 400;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
+    font-size: 1.05rem;
+    font-weight: 600;
     color: var(--color-accent-dark);
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.6rem;
   }
 
   .infos__lead {
     font-size: 1.3rem;
     margin-bottom: 0.5rem;
+  }
+
+  .infos__card:not(.infos__card--wide) .infos__lead {
+    font-size: 1.1rem;
+    margin-bottom: 0.25rem;
   }
 
   /* ── Dresscode ─────────────────────────────────────────────── */
