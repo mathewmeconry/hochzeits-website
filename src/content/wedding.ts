@@ -46,6 +46,8 @@ export const wedding = {
 
   rsvpDeadline: "31. Dezember 2026",
 
-  // [PLACEHOLDER] Replace with the actual shared photo album URL
-  photosLink: "#", // [PLACEHOLDER]
+  // Upload proxy in front of the Nextcloud file drop (gitops/hochzeit-upload in my-infra).
+  photoUploadUrl: "https://photodrop.blockbite.ch/upload",
+  // Must match GUEST_CODE in the proxy's secret
+  photoUploadCode: "cZLIrdBM9d6aePBs7A6T5c8Xi7HBfHbEtMzkDunvRsw=",
 } as const;

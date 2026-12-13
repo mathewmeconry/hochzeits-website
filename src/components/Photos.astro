@@ -9,21 +9,212 @@ import { wedding } from '../content/wedding';
     <div class="ornament" aria-hidden="true"></div>
 
     <p class="photos__text">
-      Ladet eure schönsten Schnappschüsse von unserem gemeinsamen Tag hoch und teilt sie mit uns und allen Gästen.
+      Ladet eure schönsten Schnappschüsse und Videos von unserem gemeinsamen Tag hoch und teilt sie mit uns.
     </p>
 
-    <!--
-      [PLACEHOLDER] photosLink in src/content/wedding.ts durch den echten
-      Fotoalbum-Link ersetzen (z. B. Google Fotos, iCloud, eigene Galerie).
-      Upload-Logik noch nicht implementiert — Link reicht vorerst.
-    -->
-    <a class="btn" href={wedding.photosLink} target="_blank" rel="noopener">Fotos hochladen →</a>
-
-    <p class="photos__note">
-      <!-- [PLACEHOLDER] Plattform-Hinweis ergänzen, z. B. „Über Google Fotos teilen" -->
-    </p>
+    <div class="photos__upload" data-upload-url={wedding.photoUploadUrl} data-upload-code={wedding.photoUploadCode}>
+      <label class="photos__drop">
+        <input class="photos__input" type="file" accept="image/*,video/*" multiple />
+        <span class="btn">Fotos &amp; Videos auswählen</span>
+        <span class="photos__drop-hint">oder hierher ziehen</span>
+      </label>
+      <p class="photos__note">Bitte lasst die Seite offen, bis alle Uploads fertig sind.</p>
+      <p class="photos__message" role="status"></p>
+      <ul class="photos__list"></ul>
+    </div>
   </div>
 </section>
+
+<script>
+  const CHUNK_SIZE = 50 * 1024 * 1024; // proxy allows 60 MB per request
+  const MAX_FILE_SIZE = 2 * 1024 * 1024 * 1024;
+  const PARALLEL_FILES = 2;
+  const MAX_ATTEMPTS = 6;
+  const DONE_VISIBLE_MS = 4000; // finished rows fade out after this
+
+  const section = document.getElementById('fotos')!;
+  const upload = section.querySelector<HTMLElement>('.photos__upload')!;
+  const input = section.querySelector<HTMLInputElement>('.photos__input')!;
+  const drop = section.querySelector<HTMLElement>('.photos__drop')!;
+  const list = section.querySelector<HTMLUListElement>('.photos__list')!;
+  const message = section.querySelector<HTMLElement>('.photos__message')!;
+  const endpoint = upload.dataset.uploadUrl!;
+  const code = upload.dataset.uploadCode!;
+
+  type Item = { file: File; target: string; row: HTMLElement; progress: HTMLProgressElement; status: HTMLElement };
+  const queue: Item[] = [];
+  let active = 0;
+  let codeRejected = false;
+
+  class HttpError extends Error {
+    constructor(public status: number) {
+      super(`HTTP ${status}`);
+    }
+  }
+
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // Unique, proxy-safe name: [A-Za-z0-9][A-Za-z0-9._-]{0,199}
+  function targetName(file: File): string {
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+    const clean =
+      file.name
+        .normalize('NFKD')
+        .replace(/\p{M}/gu, '')
+        .replace(/[^A-Za-z0-9._-]+/g, '_')
+        .replace(/^[._-]+/, '')
+        .slice(-150) || 'datei';
+    return `${stamp}-${crypto.randomUUID().slice(0, 8)}-${clean}`;
+  }
+
+  function send(method: string, url: string, headers: Record<string, string>, body?: Blob, onProgress?: (loaded: number) => void) {
+    return new Promise<number>((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(method, url);
+      for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
+      if (onProgress) xhr.upload.onprogress = (e) => onProgress(e.loaded);
+      xhr.onload = () => resolve(xhr.status);
+      xhr.onerror = xhr.ontimeout = xhr.onabort = () => resolve(0);
+      xhr.send(body ?? null);
+    });
+  }
+
+  // Retries network errors and server errors with backoff (flaky venue Wi-Fi).
+  async function request(method: string, url: string, headers: Record<string, string>, body?: Blob, onProgress?: (loaded: number) => void) {
+    for (let attempt = 1; ; attempt++) {
+      const status = await send(method, url, headers, body, onProgress);
+      if (status >= 200 && status < 300) return;
+      // A lost response on an earlier attempt: the step already succeeded
+      // (MKCOL: folder exists; MOVE: upload folder was already assembled and removed).
+      if (attempt > 1 && ((method === 'MKCOL' && status === 405) || (method === 'MOVE' && status === 404))) return;
+      const retriable = status === 0 || status === 408 || status === 429 || status >= 500;
+      if (!retriable || attempt >= MAX_ATTEMPTS) throw new HttpError(status);
+      await sleep(Math.min(30_000, 1000 * 2 ** attempt));
+    }
+  }
+
+  // Nextcloud chunked upload (v2) through the proxy: MKCOL → PUT chunks → MOVE .file
+  async function uploadFile(item: Item) {
+    const { file } = item;
+    const base = `${endpoint}/${crypto.randomUUID()}`;
+    const headers = { 'X-Guest-Code': code, 'X-Upload-Name': item.target, 'OC-Total-Length': String(file.size) };
+
+    await request('MKCOL', base, headers);
+    const chunks = Math.ceil(file.size / CHUNK_SIZE);
+    for (let i = 0; i < chunks; i++) {
+      const start = i * CHUNK_SIZE;
+      await request('PUT', `${base}/${String(i + 1).padStart(5, '0')}`, headers, file.slice(start, start + CHUNK_SIZE), (loaded) => {
+        const share = (start + loaded) / file.size;
+        item.progress.value = share;
+        item.status.textContent = `${Math.floor(share * 100)} %`;
+      });
+    }
+    item.status.textContent = 'Wird gespeichert …';
+    await request('MOVE', `${base}/.file`, headers);
+  }
+
+  function setState(row: HTMLElement, status: HTMLElement, state: 'waiting' | 'active' | 'done' | 'error', text: string) {
+    row.dataset.state = state;
+    status.textContent = text;
+  }
+
+  async function run(item: Item) {
+    setState(item.row, item.status, 'active', '0 %');
+    try {
+      await uploadFile(item);
+      item.progress.value = 1;
+      setState(item.row, item.status, 'done', 'Fertig ✓');
+      setTimeout(() => item.row.classList.add('is-leaving'), DONE_VISIBLE_MS);
+      setTimeout(() => item.row.remove(), DONE_VISIBLE_MS + 400);
+    } catch (err) {
+      if (err instanceof HttpError && err.status === 403) {
+        codeRejected = true;
+        message.textContent = 'Der Upload ist gerade nicht möglich. Bitte meldet euch bei uns.';
+      }
+      if (codeRejected) {
+        // Nothing else can succeed either: fail this and everything still waiting.
+        for (const failed of [item, ...queue.splice(0)]) setState(failed.row, failed.status, 'error', 'Fehlgeschlagen');
+        return;
+      }
+      setState(item.row, item.status, 'error', 'Fehlgeschlagen · ');
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'photos__retry';
+      retry.textContent = 'Nochmals';
+      retry.onclick = () => {
+        if (codeRejected) return setState(item.row, item.status, 'error', 'Fehlgeschlagen');
+        item.progress.value = 0;
+        setState(item.row, item.status, 'waiting', 'Wartet …');
+        queue.push(item);
+        pump();
+      };
+      item.status.append(retry);
+    }
+  }
+
+  function pump() {
+    while (active < PARALLEL_FILES && queue.length > 0 && !codeRejected) {
+      const item = queue.shift()!;
+      active++;
+      run(item).finally(() => {
+        active--;
+        pump();
+        if (active === 0 && queue.length === 0 && !codeRejected && !list.querySelector('.photos__retry')) {
+          message.textContent = 'Danke! Alles ist bei uns angekommen.';
+        }
+      });
+    }
+  }
+
+  function addFiles(files: FileList | null) {
+    if (!files) return;
+    if (!codeRejected) message.textContent = '';
+    for (const file of Array.from(files)) {
+      const row = document.createElement('li');
+      row.className = 'photos__item';
+      const name = document.createElement('span');
+      name.className = 'photos__name';
+      name.textContent = file.name;
+      const status = document.createElement('span');
+      status.className = 'photos__status';
+      const progress = document.createElement('progress');
+      progress.max = 1;
+      progress.value = 0;
+      row.append(name, status, progress);
+      list.append(row);
+
+      if (codeRejected || file.size === 0 || file.size > MAX_FILE_SIZE) {
+        setState(row, status, 'error', codeRejected ? 'Fehlgeschlagen' : file.size === 0 ? 'Leere Datei' : 'Zu gross (max. 2 GB)');
+        continue;
+      }
+      setState(row, status, 'waiting', 'Wartet …');
+      queue.push({ file, target: targetName(file), row, progress, status });
+    }
+    pump();
+  }
+
+  input.addEventListener('change', () => {
+    addFiles(input.files);
+    input.value = '';
+  });
+
+  drop.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    drop.classList.add('is-dragover');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('is-dragover'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('is-dragover');
+    addFiles(e.dataTransfer?.files ?? null);
+  });
+
+  window.addEventListener('beforeunload', (e) => {
+    if (active > 0 || queue.length > 0) e.preventDefault();
+  });
+</script>
 
 <style>
   .photos {
@@ -43,10 +234,155 @@ import { wedding } from '../content/wedding';
     margin-bottom: 2.75rem;
   }
 
+  .photos__drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 2.5rem 1.5rem;
+    border: 1.5px dashed var(--color-line);
+    border-radius: 0.75rem;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+
+  .photos__drop:hover,
+  .photos__drop.is-dragover {
+    border-color: var(--color-accent);
+    background: var(--color-bg-alt);
+  }
+
+  .photos__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .photos__drop:focus-within .btn {
+    outline: 2px solid var(--color-accent-dark);
+    outline-offset: 3px;
+  }
+
+  .photos__drop-hint,
   .photos__note {
-    margin-top: 1.25rem;
     font-size: 0.9rem;
     color: var(--color-text-light);
-    min-height: 1.4em; /* reserve space for placeholder text */
+  }
+
+  .photos__note {
+    margin-top: 1rem;
+  }
+
+  .photos__message {
+    margin-top: 1rem;
+    color: var(--color-accent-dark);
+    font-weight: 600;
+  }
+
+  .photos__message:empty {
+    display: none;
+  }
+
+  .photos__list {
+    list-style: none;
+    padding: 0;
+    margin-top: 1.5rem;
+    display: grid;
+    gap: 0.6rem;
+    text-align: left;
+  }
+
+  /* List rows are created by the script, so they need :global() to escape Astro's style scoping. */
+  .photos__list :global(.photos__item) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.6rem 1rem;
+    padding: 0.9rem 1.1rem 1rem;
+    background: var(--color-bg-alt);
+    border-radius: 0.6rem;
+    transition: opacity 0.4s ease;
+  }
+
+  .photos__list :global(.photos__item.is-leaving) {
+    opacity: 0;
+  }
+
+  .photos__list :global(.photos__name) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.95rem;
+  }
+
+  .photos__list :global(.photos__status) {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .photos__list :global([data-state='done'] .photos__status) {
+    color: var(--color-accent-dark);
+    font-weight: 600;
+  }
+
+  .photos__list :global([data-state='error'] .photos__status) {
+    color: var(--color-copper);
+    font-weight: 600;
+  }
+
+  .photos__list :global(progress) {
+    grid-column: 1 / -1;
+    display: block;
+    width: 100%;
+    height: 3px;
+    appearance: none;
+    border: none;
+    border-radius: 3px;
+    background: var(--color-line);
+    overflow: hidden;
+  }
+
+  .photos__list :global(progress::-webkit-progress-bar) {
+    background: var(--color-line);
+  }
+
+  .photos__list :global(progress::-webkit-progress-value) {
+    background: var(--color-accent);
+    transition: width 0.3s ease;
+  }
+
+  .photos__list :global(progress::-moz-progress-bar) {
+    background: var(--color-accent);
+  }
+
+  .photos__list :global([data-state='done'] progress::-webkit-progress-value) {
+    background: var(--color-accent-dark);
+  }
+
+  .photos__list :global([data-state='done'] progress::-moz-progress-bar) {
+    background: var(--color-accent-dark);
+  }
+
+  .photos__list :global([data-state='error'] progress) {
+    display: none;
+  }
+
+  .photos__list :global(.photos__retry) {
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: var(--color-accent-dark);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
   }
 </style>
