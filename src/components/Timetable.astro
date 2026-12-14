@@ -17,7 +17,7 @@ import { wedding } from '../content/wedding';
     <ol class="timetable__list" data-animate data-delay="1">
       {wedding.schedule.map((item) => (
         <Fragment>
-          {item.dinnerStart && (
+          {item.dinnerOnly && (
             <li class="timetable__divider">Im kleinen Kreis mit unseren Dinner-Gästen</li>
           )}
           <li class="timetable__item">
