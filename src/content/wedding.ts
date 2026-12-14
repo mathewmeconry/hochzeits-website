@@ -39,6 +39,7 @@ export const wedding = {
     { time: "14:00", title: "Eintreffen & Begrüssung", badWeather: "Eintreffen & Shuttle" },
     { time: "14:30", title: "Trauung" },
     { time: "15:00", title: "Apéro", text: "bis 17:00 · 16:00 Gruppenfotos", badWeather: "Apéro ab 15:15" },
+    { time: "17:00", title: "Hotel Check-in", text: "für alle, die über Nacht bleiben" },
     { time: "17:30", title: "Welcome Drink", dinnerStart: true },
     { time: "18:30", title: "Einzug in den Saal" },
     { time: "19:00", title: "Dinner" },
